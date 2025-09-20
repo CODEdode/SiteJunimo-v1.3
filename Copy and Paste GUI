@@ -1,0 +1,333 @@
+(() => {
+    if (window.myRainbowGUI) return;
+    window.myRainbowGUI = true;
+
+    const gui = document.createElement('div');
+    gui.id = 'myRainbowGUI';
+    gui.style.position = 'fixed';
+    gui.style.top = '50px';
+    gui.style.right = '20px';
+    gui.style.width = '250px';
+    gui.style.padding = '10px';
+    gui.style.borderRadius = '10px';
+    gui.style.zIndex = 99999;
+    gui.style.display = 'none';
+    gui.style.fontFamily = 'Arial, sans-serif';
+    gui.style.boxShadow = '0 0 15px black';
+    gui.style.overflow = 'hidden';
+    gui.style.transition = 'all 0.3s';
+    gui.style.border = '2px solid white';
+
+    let mode = 'black';
+    let toggleKey = 'Insert';
+    let awaitingKey = false;
+
+    let guiAnimating = false;
+    let guiVisible = false;
+
+    // --- Drag handle (Move button) ---
+    const dragHandle = document.createElement('div');
+    dragHandle.style.width = '20px';
+    dragHandle.style.height = '20px';
+    dragHandle.style.position = 'absolute';
+    dragHandle.style.top = '5px';
+    dragHandle.style.left = '5px';
+    dragHandle.style.cursor = 'grab';
+    dragHandle.style.borderRadius = '3px';
+    dragHandle.style.display = 'flex';
+    dragHandle.style.alignItems = 'center';
+    dragHandle.style.justifyContent = 'center';
+    dragHandle.style.border = '2px solid white';
+    dragHandle.style.color = 'white';
+    dragHandle.style.fontSize = '6px';
+    dragHandle.style.fontWeight = 'bold';
+    dragHandle.style.fontFamily = 'Arial, sans-serif';
+    dragHandle.style.background = 'transparent';
+    dragHandle.innerText = 'Move';
+    gui.appendChild(dragHandle);
+
+    let isDragging = false;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    dragHandle.addEventListener('mousedown', e => {
+        isDragging = true;
+        offsetX = e.clientX - gui.getBoundingClientRect().left;
+        offsetY = e.clientY - gui.getBoundingClientRect().top;
+        dragHandle.style.cursor = 'grabbing';
+        e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', e => {
+        if (isDragging) {
+            gui.style.left = e.clientX - offsetX + 'px';
+            gui.style.top = e.clientY - offsetY + 'px';
+            gui.style.right = 'auto';
+        }
+    });
+
+    document.addEventListener('mouseup', () => {
+        isDragging = false;
+        dragHandle.style.cursor = 'grab';
+    });
+
+    // --- Title ---
+    const title = document.createElement('h3');
+    title.innerText = 'Site Junimo v1.3';
+    title.style.margin = '0 0 10px 0';
+    title.style.textAlign = 'center';
+    title.style.fontSize = '16px';
+    title.style.color = 'white';
+    title.style.textShadow = '1px 1px 2px black';
+    gui.appendChild(title);
+
+    // --- "By Levi Henderson" small static red text ---
+    const author = document.createElement('div');
+    author.innerText = 'By Levi Henderson';
+    author.style.position = 'absolute';
+    author.style.top = '2px';
+    author.style.right = '5px';
+    author.style.fontSize = '8px';
+    author.style.fontWeight = 'bold';
+    author.style.fontFamily = 'Arial, sans-serif';
+    author.style.color = '#ff0000';
+    author.style.pointerEvents = 'none';
+    author.style.border = 'none'; 
+    author.style.boxShadow = 'none';
+    gui.appendChild(author);
+
+    // --- Tabs ---
+    const tabs = document.createElement('div');
+    tabs.style.display = 'flex';
+    tabs.style.marginBottom = '10px';
+    gui.appendChild(tabs);
+
+    const tabNames = ['Visuals', 'Customise', 'Other'];
+    const tabContents = {};
+    let activeTab = 'Visuals';
+
+    tabNames.forEach(name => {
+        const tabBtn = document.createElement('button');
+        tabBtn.innerText = name;
+        tabBtn.style.flex = '1';
+        tabBtn.style.marginRight = '2px';
+        tabBtn.style.cursor = 'pointer';
+        tabBtn.style.background = 'rgba(0,0,0,0.3)';
+        tabBtn.style.border = '2px solid white';
+        tabBtn.style.color = 'white';
+        tabBtn.style.borderRadius = '5px';
+        tabBtn.dataset.tab = name;
+        tabBtn.onclick = () => {
+            Object.values(tabContents).forEach(c => c.style.display = 'none');
+            tabContents[name].style.display = 'block';
+            activeTab = name;
+        };
+        tabs.appendChild(tabBtn);
+
+        const content = document.createElement('div');
+        content.style.display = 'none';
+        content.style.marginTop = '5px';
+        tabContents[name] = content;
+        gui.appendChild(content);
+    });
+
+    tabContents[activeTab].style.display = 'block';
+    document.body.appendChild(gui);
+
+    // --- Module button states ---
+    const moduleStates = {};
+
+    function createButton(text, onClick, moduleName) {
+        const btn = document.createElement('button');
+        btn.innerText = text;
+        btn.style.width = '100%';
+        btn.style.marginBottom = '5px';
+        btn.style.cursor = 'pointer';
+        btn.style.border = '2px solid white';
+        btn.style.borderRadius = '5px';
+        btn.style.background = 'rgba(0,0,0,0.3)';
+        btn.style.color = 'white';
+        btn.dataset.module = moduleName || '';
+        if (moduleName) moduleStates[moduleName] = false;
+        btn.onclick = () => {
+            if (moduleName) {
+                if (['black','rainbow','transparent'].includes(moduleName)) {
+                    ['black','rainbow','transparent'].forEach(m => moduleStates[m]=false);
+                    moduleStates[moduleName]=true;
+                } else {
+                    moduleStates[moduleName] = !moduleStates[moduleName];
+                }
+                if (onClick) onClick(moduleStates[moduleName]);
+            } else if (onClick) onClick();
+        };
+        return btn;
+    }
+
+    // --- Customise Tab ---
+    const blackBtn = createButton('Black GUI', () => mode='black','black');
+    const rainbowBtn = createButton('Rainbow GUI', () => mode='rainbow','rainbow');
+    const transparentBtn = createButton('Transparent GUI', () => mode='transparent','transparent');
+    tabContents['Customise'].appendChild(blackBtn);
+    tabContents['Customise'].appendChild(rainbowBtn);
+    tabContents['Customise'].appendChild(transparentBtn);
+
+    // --- Other Tab ---
+    const reloadBtn = createButton('Reload Site', () => location.reload());
+    tabContents['Other'].appendChild(reloadBtn);
+
+    const toggleBtn = createButton(`Change GUI Toggle Key [${toggleKey}]`, () => {
+        awaitingKey = true;
+        overlay.style.display='flex';
+    });
+    tabContents['Other'].appendChild(toggleBtn);
+
+    // --- Overlay ---
+    const overlay = document.createElement('div');
+    overlay.style.position='fixed';
+    overlay.style.top='0';
+    overlay.style.left='0';
+    overlay.style.width='100vw';
+    overlay.style.height='100vh';
+    overlay.style.background='rgba(0,0,0,0.8)';
+    overlay.style.color='white';
+    overlay.style.fontSize='48px';
+    overlay.style.display='none';
+    overlay.style.alignItems='center';
+    overlay.style.justifyContent='center';
+    overlay.style.zIndex=100000;
+    overlay.innerText='Click the new GUI toggle key';
+    document.body.appendChild(overlay);
+
+    // --- Visuals: Ping & FPS ---
+    let pingBox=null, fpsBox=null, pingInterval=null;
+    function createVisualBox(id,text){
+        const box=document.createElement('div');
+        box.id=id;
+        box.innerText=text;
+        box.style.position='fixed';
+        box.style.top='50px';
+        box.style.left='50px';
+        box.style.padding='5px 10px';
+        box.style.borderRadius='5px';
+        box.style.fontFamily='Arial, sans-serif';
+        box.style.fontSize='14px';
+        box.style.color='white';
+        box.style.border='2px solid white';
+        box.style.background='#000';
+        box.style.zIndex=99999;
+        box.style.cursor='grab';
+        document.body.appendChild(box);
+
+        let dragging=false, offsetX=0, offsetY=0;
+        box.addEventListener('mousedown', e=>{dragging=true; offsetX=e.clientX-box.getBoundingClientRect().left; offsetY=e.clientY-box.getBoundingClientRect().top; box.style.cursor='grabbing';});
+        document.addEventListener('mousemove', e=>{if(dragging){box.style.left=e.clientX-offsetX+'px'; box.style.top=e.clientY-offsetY+'px';}});
+        document.addEventListener('mouseup', ()=>{dragging=false; box.style.cursor='grab';});
+        return box;
+    }
+
+    const pingBtn = createButton('Ping Display',(state)=>{
+        if(state){
+            pingBox=createVisualBox('pingBox','0ms');
+            pingInterval=setInterval(async()=>{
+                const start=Date.now();
+                try{await fetch(window.location.href,{method:'HEAD',cache:'no-store'}); pingBox.innerText=`${Date.now()-start}ms`;}
+                catch{pingBox.innerText='ERR';}
+            },1000);
+        }else{pingBox.remove(); pingBox=null; clearInterval(pingInterval); pingInterval=null;}
+    },'ping');
+    tabContents['Visuals'].appendChild(pingBtn);
+
+    const fpsBtn=createButton('FPS Counter',(state)=>{
+        if(state){
+            fpsBox=createVisualBox('fpsBox','0 FPS');
+            let lastTime=performance.now(), frames=0;
+            function tick(){ frames++; const now=performance.now(); if(now-lastTime>=1000){fpsBox.innerText=frames+' FPS'; frames=0; lastTime=now;} if(fpsBox) requestAnimationFrame(tick);}
+            requestAnimationFrame(tick);
+        }else{fpsBox.remove(); fpsBox=null;}
+    },'fps');
+    tabContents['Visuals'].appendChild(fpsBtn);
+
+    // --- Animate GUI & rainbow outlines ---
+    let hue=0;
+    function animateGUI(){
+        hue+=0.5;
+
+        if(mode==='black') gui.style.background='#000';
+        else if(mode==='rainbow') gui.style.background=`hsl(${hue},100%,50%)`;
+        else if(mode==='transparent') gui.style.background='rgba(255,255,255,0.2)';
+
+        dragHandle.style.background='transparent';
+
+        document.querySelectorAll('#myRainbowGUI button').forEach(btn=>{
+            if(btn===dragHandle) return;
+            const mod=btn.dataset.module;
+            if(mod && moduleStates[mod]){
+                btn.style.border=`2px solid hsl(${hue},100%,50%)`;
+                btn.style.boxShadow=`0 0 8px hsl(${hue},100%,50%),0 0 15px hsl(${(hue+60)%360},100%,50%)`;
+            }else{
+                btn.style.border='2px solid white';
+                btn.style.boxShadow='0 0 8px white';
+            }
+        });
+
+        tabs.querySelectorAll('button').forEach(tab=>{
+            if(tab.dataset.tab===activeTab){
+                tab.style.border=`2px solid hsl(${hue},100%,50%)`;
+                tab.style.boxShadow=`0 0 8px hsl(${hue},100%,50%),0 0 15px hsl(${(hue+60)%360},100%,50%)`;
+            }else{
+                tab.style.border='2px solid white';
+                tab.style.boxShadow='0 0 8px white';
+            }
+        });
+
+        if(awaitingKey) overlay.style.color=`hsl(${hue},100%,85%)`;
+
+        [pingBox,fpsBox].forEach(b=>{if(!b) return;
+            if(mode==='black') b.style.background='#000';
+            else if(mode==='rainbow') b.style.background=`hsl(${hue},100%,50%)`;
+            else if(mode==='transparent') b.style.background='rgba(255,255,255,0.2)';
+        });
+
+        requestAnimationFrame(animateGUI);
+    }
+    animateGUI();
+
+    // --- Key handling with fast springy open/close ---
+    document.addEventListener('keydown', e=>{
+        if(awaitingKey){
+            toggleKey=e.key;
+            toggleBtn.innerText=`Change GUI Toggle Key [${toggleKey}]`;
+            awaitingKey=false;
+            overlay.style.display='none';
+        } else if(e.key===toggleKey) {
+            if(guiAnimating) return;
+            guiAnimating = true;
+            guiVisible = !guiVisible;
+
+            if(guiVisible){
+                gui.style.display='block';
+                gui.style.opacity=0;
+                gui.style.transform='scale(0.8)';
+                let progress=0;
+                const animIn=setInterval(()=>{
+                    progress+=0.1;
+                    let eased=Math.sin(progress*Math.PI/2);
+                    gui.style.opacity=eased;
+                    gui.style.transform=`scale(${0.8 + eased*0.3})`;
+                    if(progress>=1){ clearInterval(animIn); gui.style.opacity='1'; gui.style.transform='scale(1)'; guiAnimating=false; }
+                },12);
+            } else {
+                let progress=0;
+                const animOut=setInterval(()=>{
+                    progress+=0.1;
+                    let eased=Math.sin((1-progress)*Math.PI/2);
+                    gui.style.opacity=eased;
+                    gui.style.transform=`scale(${0.8 + eased*0.3})`;
+                    if(progress>=1){ clearInterval(animOut); gui.style.display='none'; guiAnimating=false; }
+                },12);
+            }
+        }
+    });
+
+    console.log('Site Junimo v1.3 loaded! Press Insert (default) to toggle.');
+})();
